@@ -37,7 +37,9 @@
     return `<span class="ref">${esc(d.oldLabel || "Antes")}: ${euro(d.oldPrice)}</span>`;
   }
 
-  const index = (list) => list.map((d) => ({ ...d, _t: norm(`${d.title} ${d.category}`) }));
+  // El % se calcula siempre con los dos precios que enseña la tarjeta: el "DESCUENTO" del canal a veces va con otra referencia.
+  const pct = (d) => (d.price != null && d.oldPrice > d.price ? Math.round((1 - d.price / d.oldPrice) * 100) : d.discount);
+  const index = (list) => list.map((d) => ({ ...d, discount: pct(d), _t: norm(`${d.title} ${d.category}`) }));
   let deals = index(DATA.deals);
   const priceOf = (d) => d.price ?? Infinity;
 
@@ -99,7 +101,9 @@
   function acabado(d) {
     const a = precioActual(d);
     if (d.code || (d.conds || []).length || !a || d.price == null || TALLAS.test(d._t)) return false;
-    return a.precio >= d.price * 1.25 && a.precio - d.price >= 2;
+    const x = a.precio, p = d.price, o = d.oldPrice;
+    if (o > p && x >= p + (o - p) * 0.9) return true; // ha vuelto (casi) al precio de antes
+    return x >= p * 1.25 && x - p >= 0.5; // o ha subido mucho (vale para cosas baratas: 3,19 → 3,99)
   }
 
   function terminado(d) {
